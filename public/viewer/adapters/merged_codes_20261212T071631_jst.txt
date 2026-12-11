@@ -1,0 +1,913 @@
+# MERGED SOURCE CODES
+
+Script    : concat-codes.js
+Generated : 2026-12-12_07:16:31
+targetDir : E:\MyWorkspaces\pnpmManagedWS\TopoProject\Workspace\publicRepos\JapanHazardMap\japanhazardmap.github.io\public\viewer\adapters
+Files     : 10
+
+---
+
+# FILE: GeoJSONAdapter.js
+
+```js
+// public/viewer/adapters/GeoJSONAdapter.js
+
+import { fetchGeoData, getFeatureBounds, toFeatureCollection } from '../data-utils.js';
+
+export class GeoJSONAdapter {
+  constructor(map) {
+    this.map = map;
+    this.layers = new Map();
+  }
+
+  async load(layer) {
+    if (this.layers.has(layer.id)) return;
+
+    const geojson = await fetchGeoData(layer.path, 'GeoJSON');
+    const data = toFeatureCollection(geojson, 'geojson');
+    if (data.features.length === 0) {
+      throw new Error(`GeoJSON has no drawable features: ${layer.path}`);
+    }
+
+    const mapLayerId = `geojson-${layer.id}`;
+    this.map.addGeoJSONLayer({ id: mapLayerId, data });
+    this.map.fitBounds(getFeatureBounds(data));
+    this.layers.set(layer.id, mapLayerId);
+  }
+
+  hide(layerId) {
+    const mapLayerId = this.layers.get(layerId);
+    if (!mapLayerId) return;
+    this.map.removeLayer(mapLayerId);
+    this.layers.delete(layerId);
+  }
+}
+
+```
+
+# FILE: ksj-codelist-styles.js
+
+```js
+// public/viewer/adapters/ksj-codelist-styles.js
+
+import { ruleIndex } from '../ksj_codelist_rules/rule_index.js';
+import {
+  CODELIST_STYLE_PALETTES,
+  STRING_DEPTH_FIELDS_BY_DATASET,
+  isA53Layer,
+  buildA53FillOpacityExpression,
+} from './ksj-style-palettes.js';
+import {
+  buildNumericMatchExpression,
+  buildStringDepthCaseExpression,
+} from './ksj-style-expressions.js';
+
+export { CODELIST_STYLE_PALETTES };
+
+const PALETTE_RULE_PRIORITY = ['depthRank6', 'depthRank', 'depthRank3', 'zoneType'];
+
+function normalizePaletteKey(ruleListName) {
+  if (ruleListName === 'depthRank') return 'depthRank6';
+  return CODELIST_STYLE_PALETTES[ruleListName] ? ruleListName : null;
+}
+
+export function extractDatasetId(layer) {
+  if (layer?.datasetId && ruleIndex[layer.datasetId]) {
+    return layer.datasetId;
+  }
+  const token = `${layer?.datasetId || ''} ${layer?.fileName || ''} ${layer?.id || ''}`;
+  for (const id of Object.keys(ruleIndex)) {
+    if (id === 'generic') continue;
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(?:^|[^A-Za-z0-9])${escaped}(?:[^A-Za-z0-9]|$)`, 'i').test(token)) {
+      return id;
+    }
+  }
+  return null;
+}
+
+/**
+ * rule_index.js および文字列ランク区分定義から対象レイヤーのスタイル仕様を解決する
+ */
+export function resolveCodeListStyleSpec(layer) {
+  const datasetId = extractDatasetId(layer);
+  if (!datasetId) return null;
+
+  const matchedEntries = [];
+  const rules = ruleIndex[datasetId]?.rules || {};
+
+  for (const targetRule of PALETTE_RULE_PRIORITY) {
+    const fields = Object.entries(rules)
+      .filter(([, listName]) => listName === targetRule)
+      .map(([fieldCode]) => fieldCode);
+
+    if (fields.length > 0) {
+      const paletteKey = normalizePaletteKey(targetRule);
+      const palette = CODELIST_STYLE_PALETTES[paletteKey];
+      if (palette) {
+        matchedEntries.push({ mode: 'code', paletteKey, palette, fields });
+      }
+    }
+  }
+
+  const stringDepthFields = STRING_DEPTH_FIELDS_BY_DATASET[datasetId];
+  if (Array.isArray(stringDepthFields) && stringDepthFields.length > 0) {
+    matchedEntries.push({
+      mode: 'stringDepth',
+      paletteKey: 'depthRank6',
+      palette: CODELIST_STYLE_PALETTES.depthRank6,
+      fields: stringDepthFields,
+    });
+  }
+
+  return matchedEntries.length > 0 ? { datasetId, entries: matchedEntries } : null;
+}
+
+/**
+ * MapLibre 用のデータ駆動 fill-color / fill-opacity を解決する
+ */
+export function resolveDataDrivenFillPaint(layer, stylePreset) {
+  const spec = resolveCodeListStyleSpec(layer);
+  if (!spec) {
+    return {
+      fillColor: stylePreset.fillColor,
+      fillOpacity: stylePreset.fillOpacity,
+    };
+  }
+
+  let fillColor = stylePreset.fillColor;
+  for (let i = spec.entries.length - 1; i >= 0; i--) {
+    const entry = spec.entries[i];
+    fillColor =
+      entry.mode === 'stringDepth'
+        ? buildStringDepthCaseExpression(entry, fillColor)
+        : buildNumericMatchExpression(entry, fillColor);
+  }
+
+  const fillOpacity = isA53Layer(layer)
+    ? buildA53FillOpacityExpression(stylePreset.fillOpacity)
+    : stylePreset.fillOpacity;
+
+  return { fillColor, fillOpacity };
+}
+
+```
+
+# FILE: ksj-style-expressions.js
+
+```js
+// public/viewer/adapters/ksj-style-expressions.js
+
+function buildFieldPresenceExpr(fields) {
+  return fields.length === 1 ? ['has', fields[0]] : ['any', ...fields.map((f) => ['has', f])];
+}
+
+function buildCoalescedFieldExpr(fields) {
+  const getters = fields.map((f) => ['get', f]);
+  return getters.length === 1 ? getters[0] : ['coalesce', ...getters];
+}
+
+/**
+ * 数値コードリスト（A53_004, A31a_105, A33_002 等）用の MapLibre match 式を生成する
+ */
+export function buildNumericMatchExpression(entry, fallbackExpr) {
+  const hasAnyField = buildFieldPresenceExpr(entry.fields);
+  const coalescedVal = buildCoalescedFieldExpr(entry.fields);
+
+  const matchArgs = ['match', ['to-number', ['coalesce', coalescedVal, -1]]];
+  for (const [code, hex] of Object.entries(entry.palette.colors)) {
+    matchArgs.push(Number(code), hex);
+  }
+  matchArgs.push(fallbackExpr);
+
+  return ['case', hasAnyField, matchArgs, fallbackExpr];
+}
+
+/**
+ * 都道府県ごとに表記が異なる浸水深文字列（A40_003 / A49_003 / A51_005）を
+ * 6段階パレットへ分類する MapLibre 式を生成する（深いランクから順に評価）
+ */
+export function buildStringDepthCaseExpression(entry, fallbackExpr) {
+  const hasAnyField = buildFieldPresenceExpr(entry.fields);
+  const coalescedVal = buildCoalescedFieldExpr(entry.fields);
+
+  const rawStr = ['to-string', ['coalesce', coalescedVal, '']];
+  const hasAnyToken = (tokens) =>
+    tokens.length === 1
+      ? ['>=', ['index-of', tokens[0], rawStr], 0]
+      : ['any', ...tokens.map((t) => ['>=', ['index-of', t, rawStr], 0])];
+
+  const c = entry.palette.colors;
+  const classifier = [
+    'case',
+    hasAnyToken(['20m', '20.0m', '20.0以上', '２０m', '２０．０']),
+    c[6],
+    hasAnyToken(['10m', '10.0m', '10～', '10.0～', '10~', '10.0~', '１０m', '１０．０']),
+    c[5],
+    hasAnyToken(['5m', '5.0m', '5～', '5.0～', '5~', '5.0~', '５m', '５．０']),
+    c[4],
+    hasAnyToken(['3m', '3.0m', '3～', '3.0～', '3~', '3.0~', '4m', '4.0m', '３m', '３．０', '４m']),
+    c[3],
+    hasAnyToken([
+      '1m',
+      '1.0m',
+      '2m',
+      '2.0m',
+      '0.5m～',
+      '0.5m~',
+      '0.5～',
+      '0.5~',
+      '0.5m以上',
+      '1.0m以上',
+      '１m',
+      '２m',
+      '０．５～',
+    ]),
+    c[2],
+    hasAnyToken(['0.5m未満', '0.5未満', '0.3m', '0.3未満', '0.01', '０．５', '０．３']),
+    c[1],
+    fallbackExpr,
+  ];
+
+  return ['case', hasAnyField, classifier, fallbackExpr];
+}
+
+```
+
+# FILE: ksj-style-palettes.js
+
+```js
+// public/viewer/adapters/ksj-style-palettes.js
+
+/**
+ * コードリスト種別ごとの共通カラーパレットと凡例定義
+ */
+export const CODELIST_STYLE_PALETTES = {
+  // 6段階浸水深ランク（水色〜青色〜薄紫系統のグラデーション）
+  depthRank6: {
+    groupKey: 'depthRank6',
+    colors: {
+      1: '#bae6fd', // 0〜0.5m未満（淡い水色）
+      2: '#38bdf8', // 0.5〜3.0m未満（スカイブルー）
+      3: '#0284c7', // 3.0〜5.0m未満（鮮やかな青）
+      4: '#1d4ed8', // 5.0〜10.0m未満（濃い青）
+      5: '#6366f1', // 10.0〜20.0m未満（青紫・インディゴ）
+      6: '#9333ea', // 20.0m以上（薄紫〜紫）
+    },
+    legendItems: [
+      { label: '浸水深 0〜0.5m未満', color: '#bae6fd', lineColor: '#0284c7' },
+      { label: '浸水深 0.5〜3.0m未満', color: '#38bdf8', lineColor: '#0284c7' },
+      { label: '浸水深 3.0〜5.0m未満', color: '#0284c7', lineColor: '#0369a1' },
+      { label: '浸水深 5.0〜10.0m未満', color: '#1d4ed8', lineColor: '#1e40af' },
+      { label: '浸水深 10.0〜20.0m未満', color: '#6366f1', lineColor: '#4338ca' },
+      { label: '浸水深 20.0m以上', color: '#9333ea', lineColor: '#6b21a8' },
+    ],
+  },
+
+  // 3段階浸水深ランク（A53_003 等）
+  depthRank3: {
+    groupKey: 'depthRank3',
+    colors: {
+      1: '#bae6fd', // 0〜0.5m未満
+      2: '#0284c7', // 0.5〜3.0m未満
+      3: '#6366f1', // 3.0m以上
+    },
+    legendItems: [
+      { label: '浸水深 0〜0.5m未満', color: '#bae6fd', lineColor: '#0284c7' },
+      { label: '浸水深 0.5〜3.0m未満', color: '#0284c7', lineColor: '#0369a1' },
+      { label: '浸水深 3.0m以上', color: '#6366f1', lineColor: '#4338ca' },
+    ],
+  },
+
+  // 土砂災害警戒区域・特別警戒区域区分（A33_002）
+  zoneType: {
+    groupKey: 'zoneType',
+    colors: {
+      1: '#facc15', // 土砂災害警戒区域（イエローゾーン）
+      2: '#ef4444', // 土砂災害特別警戒区域（レッドゾーン）
+      3: '#fde047', // 土砂災害警戒区域（指定前）
+      4: '#f87171', // 土砂災害特別警戒区域（指定前）
+    },
+    legendItems: [
+      { label: '土砂災害警戒区域（イエロー）', color: '#facc15', lineColor: '#ca8a04' },
+      { label: '土砂災害特別警戒区域（レッド）', color: '#ef4444', lineColor: '#b91c1c' },
+    ],
+  },
+};
+
+// 都道府県ごとに文字列で格納される浸水深区分フィールド定義（passthroughFields 対象）
+export const STRING_DEPTH_FIELDS_BY_DATASET = {
+  A40: ['A40_003'], // 津波浸水想定
+  A49: ['A49_003'], // 高潮浸水想定区域
+  A51: ['A51_005'], // 雨水出水（内水）浸水想定区域
+};
+
+export function isA53Layer(layer) {
+  const token = `${layer?.datasetId || ''} ${layer?.fileName || ''} ${layer?.id || ''}`;
+  return /(?:^|[^A-Za-z0-9])A53(?:[^A-Za-z0-9]|$)/i.test(token);
+}
+
+export function buildA53FillOpacityExpression(baseOpacity) {
+  return [
+    'case',
+    ['has', 'A53_005'],
+    [
+      'interpolate',
+      ['linear'],
+      ['to-number', ['coalesce', ['get', 'A53_005'], 50]],
+      10,
+      Math.min(0.68, baseOpacity + 0.2),
+      30,
+      Math.min(0.58, baseOpacity + 0.12),
+      50,
+      baseOpacity,
+      100,
+      Math.max(0.28, baseOpacity - 0.1),
+      150,
+      Math.max(0.24, baseOpacity - 0.14),
+    ],
+    baseOpacity,
+  ];
+}
+
+```
+
+# FILE: pmtiles-fields-codes.js
+
+```js
+// public/viewer/adapters/pmtiles-fields-codes.js
+
+export const FACILITY_NAME_EXPRESSION = [
+  'coalesce',
+  ['get', '施設・場所名'],
+  ['get', '施設名'],
+  ['get', '名称'],
+  ['get', '碑名'],
+  ['get', '避難所名'],
+  ['get', 'P20_002'],
+  ['get', 'name'],
+  ['get', 'NAME'],
+  ['get', 'title'],
+  ['get', 'TITLE'],
+  '',
+];
+
+export const MSAB_NAME_EXPRESSION = [
+  'coalesce',
+  ['get', 'S_NAME'],
+  ['get', 'MOJI'],
+  ['get', 'GEOLONIA_TOWN'],
+  ['get', '町丁・字等名称'],
+  ['get', 'name'],
+  ['get', 'NAME'],
+  '',
+];
+
+```
+
+# FILE: pmtiles-layer-priority.js
+
+```js
+// public/viewer/adapters/pmtiles-layer-priority.js
+
+export const PMTILES_LAYER_SUFFIXES = [
+  'poly-label',
+  'label',
+  'point',
+  'line',
+  'poly-outline',
+  'fill',
+];
+
+export function isMsabLayer(layer) {
+  return (
+    String(layer.pipelineId || '').toUpperCase() === 'MSAB_PD' ||
+    String(layer.pipelineId || '').toUpperCase() === 'MSAB-PD' ||
+    String(layer.datasetId || '')
+      .toUpperCase()
+      .startsWith('MSAB')
+  );
+}
+
+export function getLayerZPriority(mapLayerId, isMsab) {
+  if (mapLayerId === 'nearby-radius-circle-fill' || mapLayerId === 'nearby-radius-circle-line') {
+    return 60;
+  }
+  if (!mapLayerId.startsWith('pmtiles-')) {
+    return 0;
+  }
+  if (mapLayerId.endsWith('-point') || mapLayerId.endsWith('-label')) {
+    return 50;
+  }
+  if (mapLayerId.endsWith('-line')) {
+    return 40;
+  }
+  if (isMsab) {
+    if (mapLayerId.endsWith('-poly-outline') || mapLayerId.endsWith('-poly-label')) {
+      return 20;
+    }
+    return 10;
+  }
+  return 30;
+}
+
+function isExistingMsabMapLayer(map, mapLayerId) {
+  const sourceId = mapLayerId.replace(/-(poly-label|label|point|line|poly-outline|fill)$/, '');
+  return (
+    Boolean(map.getLayer(`${sourceId}-poly-outline`)) ||
+    Boolean(map.getLayer(`${sourceId}-poly-label`)) ||
+    /msab/i.test(mapLayerId)
+  );
+}
+
+export function addLayerWithPriority(map, layerDef, isMsab) {
+  const targetPriority = getLayerZPriority(layerDef.id, isMsab);
+  const existingLayers = map.getStyle()?.layers || [];
+
+  let beforeId = undefined;
+  for (const existing of existingLayers) {
+    if (!existing.id.startsWith('pmtiles-') && !existing.id.startsWith('nearby-radius-circle')) {
+      continue;
+    }
+    const existingPriority = getLayerZPriority(
+      existing.id,
+      isExistingMsabMapLayer(map, existing.id),
+    );
+    if (existingPriority > targetPriority) {
+      beforeId = existing.id;
+      break;
+    }
+  }
+
+  map.addLayer(layerDef, beforeId);
+}
+
+export function buildGeometryFilter(geomType, muniFilterCode, isMsab) {
+  const base = ['==', ['geometry-type'], geomType];
+  if (!muniFilterCode || isMsab) {
+    return base;
+  }
+  return [
+    'all',
+    base,
+    [
+      'any',
+      ['==', ['get', 'municipalityCode'], muniFilterCode],
+      ['==', ['get', 'JCODE'], muniFilterCode],
+      ['==', ['get', 'N03_007'], muniFilterCode],
+      ['==', ['get', 'CITY_CODE'], muniFilterCode],
+      ['==', ['get', 'code'], muniFilterCode],
+      [
+        'all',
+        ['!', ['has', 'municipalityCode']],
+        ['!', ['has', 'JCODE']],
+        ['!', ['has', 'N03_007']],
+        ['!', ['has', 'CITY_CODE']],
+      ],
+    ],
+  ];
+}
+
+```
+
+# FILE: pmtiles-layers.js
+
+```js
+// public/viewer/adapters/pmtiles-layers.js
+
+import { resolveHazardStyle } from '../hazard-styles.js';
+import {
+  PMTILES_LAYER_SUFFIXES,
+  isMsabLayer,
+  addLayerWithPriority,
+  buildGeometryFilter,
+} from './pmtiles-layer-priority.js';
+import { resolveDataDrivenFillPaint } from './ksj-codelist-styles.js';
+import { FACILITY_NAME_EXPRESSION, MSAB_NAME_EXPRESSION } from './pmtiles-fields-codes.js';
+export { PMTILES_LAYER_SUFFIXES, isMsabLayer, buildGeometryFilter };
+
+export function addPmtilesMapLayers({ map, sourceId, sourceLayer, layer, muniFilterCode }) {
+  const isMsab = isMsabLayer(layer);
+  const stylePreset = resolveHazardStyle(layer);
+  const filterFor = (geom) => buildGeometryFilter(geom, muniFilterCode, isMsab);
+  const { fillColor, fillOpacity } = resolveDataDrivenFillPaint(layer, stylePreset);
+
+  addLayerWithPriority(
+    map,
+    {
+      id: `${sourceId}-fill`,
+      source: sourceId,
+      'source-layer': sourceLayer,
+      type: 'fill',
+      filter: filterFor('Polygon'),
+      paint: { 'fill-color': fillColor, 'fill-opacity': fillOpacity },
+    },
+    isMsab,
+  );
+
+  if (isMsab) {
+    addLayerWithPriority(
+      map,
+      {
+        id: `${sourceId}-poly-outline`,
+        source: sourceId,
+        'source-layer': sourceLayer,
+        type: 'line',
+        filter: filterFor('Polygon'),
+        paint: {
+          'line-color': stylePreset.lineColor || '#0369a1',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 13, 2.0, 16, 2.8],
+          'line-opacity': 0.9,
+        },
+      },
+      isMsab,
+    );
+  }
+
+  addLayerWithPriority(
+    map,
+    {
+      id: `${sourceId}-line`,
+      source: sourceId,
+      'source-layer': sourceLayer,
+      type: 'line',
+      filter: filterFor('LineString'),
+      paint: { 'line-color': stylePreset.lineColor, 'line-width': stylePreset.lineWidth },
+    },
+    isMsab,
+  );
+
+  addLayerWithPriority(
+    map,
+    {
+      id: `${sourceId}-point`,
+      source: sourceId,
+      'source-layer': sourceLayer,
+      type: 'circle',
+      filter: filterFor('Point'),
+      paint: {
+        'circle-color': stylePreset.circleColor,
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 15, 6.5],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 1.4,
+      },
+    },
+    isMsab,
+  );
+
+  if (isMsab) {
+    addLayerWithPriority(
+      map,
+      {
+        id: `${sourceId}-poly-label`,
+        source: sourceId,
+        'source-layer': sourceLayer,
+        type: 'symbol',
+        minzoom: 13,
+        filter: ['all', filterFor('Polygon'), ['!=', MSAB_NAME_EXPRESSION, '']],
+        layout: {
+          'symbol-placement': 'point',
+          'text-field': ['to-string', MSAB_NAME_EXPRESSION],
+          'text-font': ['NotoSansCJKjp-Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10.5, 16, 13.5],
+          'text-max-width': 10,
+          'text-allow-overlap': false,
+          'text-ignore-placement': false,
+        },
+        paint: {
+          'text-color': stylePreset.textColor || '#0c4a6e',
+          'text-halo-color': 'rgba(255, 255, 255, 0.92)',
+          'text-halo-width': 1.8,
+          'text-halo-blur': 0.3,
+        },
+      },
+      isMsab,
+    );
+  } else {
+    addLayerWithPriority(
+      map,
+      {
+        id: `${sourceId}-label`,
+        source: sourceId,
+        'source-layer': sourceLayer,
+        type: 'symbol',
+        minzoom: 12,
+        filter: ['all', filterFor('Point'), ['!=', FACILITY_NAME_EXPRESSION, '']],
+        layout: {
+          'text-field': ['to-string', FACILITY_NAME_EXPRESSION],
+          'text-font': ['NotoSansCJKjp-Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 12, 10.5, 16, 13],
+          'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+          'text-radial-offset': 0.7,
+          'text-justify': 'auto',
+          'text-max-width': 12,
+          'text-allow-overlap': false,
+          'text-ignore-placement': false,
+        },
+        paint: {
+          'text-color': stylePreset.textColor || '#1e293b',
+          'text-halo-color': 'rgba(255, 255, 255, 0.94)',
+          'text-halo-width': 1.8,
+          'text-halo-blur': 0.4,
+        },
+      },
+      isMsab,
+    );
+  }
+}
+
+```
+
+# FILE: PMTilesAdapter.js
+
+```js
+// public/viewer/adapters/PMTilesAdapter.js
+
+import * as maplibregl from '../../vendor/maplibre-gl.mjs';
+import { addPmtilesMapLayers, PMTILES_LAYER_SUFFIXES } from './pmtiles-layers.js';
+
+const { Protocol, PMTiles } = window.pmtiles;
+
+let protocolInstalled = false;
+
+export function resolvePmtilesUrl(layer) {
+  const isLocalHost =
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname === '[::1]';
+
+  if (isLocalHost) {
+    return layer.url || layer.publicUrl || layer.path || layer.releaseUrl;
+  }
+
+  return layer.publicUrl || layer.url || layer.path || layer.releaseUrl;
+}
+
+function isValidCoordinateRange(minLon, minLat, maxLon, maxLat) {
+  return (
+    Number.isFinite(minLon) &&
+    Number.isFinite(minLat) &&
+    Number.isFinite(maxLon) &&
+    Number.isFinite(maxLat) &&
+    minLon >= -180 &&
+    maxLon <= 180 &&
+    minLat >= -90 &&
+    maxLat <= 90 &&
+    minLon <= maxLon &&
+    minLat <= maxLat &&
+    !(minLon === 0 && minLat === 0 && maxLon === 0 && maxLat === 0)
+  );
+}
+
+export class PMTilesAdapter {
+  constructor(map, dictionaryManager = null, municipalities = null) {
+    this.map = map;
+    this.dictionaryManager = dictionaryManager;
+    this.municipalities = municipalities;
+    this.sources = new Map();
+
+    if (!protocolInstalled) {
+      const protocol = new Protocol();
+      maplibregl.addProtocol('pmtiles', protocol.tile);
+      protocolInstalled = true;
+    }
+  }
+
+  async load(layer, { fitBounds = true, muniFilterCode = null } = {}) {
+    const sourceId = `pmtiles-${layer.id}`;
+    if (this.sources.has(layer.id)) return;
+
+    const pmtilesUrl = resolvePmtilesUrl(layer);
+    if (!pmtilesUrl) {
+      throw new Error(`PMTiles URL could not be resolved for ${layer.fileName || layer.id}`);
+    }
+
+    const archive = new PMTiles(pmtilesUrl);
+    const origWarn = console.warn;
+    console.warn = (...args) => {
+      if (typeof args[0] === 'string' && args[0].startsWith('Bounds of PMTiles archive')) return;
+      origWarn.apply(console, args);
+    };
+    let header;
+    let metadata;
+    try {
+      [header, metadata] = await Promise.all([
+        archive.getHeader(),
+        archive.getMetadata().catch(() => ({})),
+      ]);
+    } finally {
+      console.warn = origWarn;
+    }
+
+    if (this.dictionaryManager && metadata?.description) {
+      try {
+        const descObj =
+          typeof metadata.description === 'string'
+            ? JSON.parse(metadata.description)
+            : metadata.description;
+        if (descObj?.fieldLabels) {
+          this.dictionaryManager.registerEmbeddedFieldLabels(layer.id, descObj.fieldLabels);
+        }
+      } catch {}
+    }
+
+    const sourceLayer =
+      layer.sourceLayer ?? metadata?.vector_layers?.[0]?.id ?? header?.json?.vector_layers?.[0]?.id;
+
+    if (!sourceLayer) {
+      throw new Error(`PMTiles has no vector layer metadata: ${pmtilesUrl}`);
+    }
+
+    this.map.addSource(sourceId, {
+      type: 'vector',
+      url: `pmtiles://${pmtilesUrl}`,
+    });
+
+    addPmtilesMapLayers({
+      map: this.map,
+      sourceId,
+      sourceLayer,
+      layer,
+      muniFilterCode,
+    });
+
+    this.sources.set(layer.id, sourceId);
+
+    if (!fitBounds) return;
+
+    let rawBounds = null;
+    if (isValidCoordinateRange(header?.minLon, header?.minLat, header?.maxLon, header?.maxLat)) {
+      rawBounds = [header.minLon, header.minLat, header.maxLon, header.maxLat];
+    } else if (
+      Array.isArray(metadata?.bounds) &&
+      metadata.bounds.length === 4 &&
+      isValidCoordinateRange(
+        metadata.bounds[0],
+        metadata.bounds[1],
+        metadata.bounds[2],
+        metadata.bounds[3],
+      )
+    ) {
+      rawBounds = metadata.bounds;
+    } else if (layer?.municipalityCode && this.municipalities?.[layer.municipalityCode]?.bbox) {
+      const mb = this.municipalities[layer.municipalityCode].bbox;
+      if (Array.isArray(mb) && mb.length >= 4) {
+        rawBounds = mb.slice(0, 4);
+      }
+    }
+
+    if (rawBounds) {
+      const [minLon, minLat, maxLon, maxLat] = rawBounds;
+      if (minLon === maxLon && minLat === maxLat) {
+        this.map.flyTo({ center: [minLon, minLat], zoom: 14 });
+      } else {
+        this.map.fitBounds(
+          [
+            [minLon, minLat],
+            [maxLon, maxLat],
+          ],
+          { padding: 40, maxZoom: 13 },
+        );
+      }
+    } else if (this.map.getZoom() < 9) {
+      this.map.zoomTo(10);
+    }
+  }
+
+  hide(layerId) {
+    const sourceId = this.sources.get(layerId);
+    if (!sourceId) return;
+
+    for (const suffix of PMTILES_LAYER_SUFFIXES) {
+      const layerName = `${sourceId}-${suffix}`;
+      if (this.map.getLayer(layerName)) {
+        this.map.removeLayer(layerName);
+      }
+    }
+
+    if (this.map.getSource(sourceId)) {
+      this.map.removeSource(sourceId);
+    }
+
+    this.sources.delete(layerId);
+  }
+}
+
+```
+
+# FILE: ServerVectorAdapter.js
+
+```js
+// public/viewer/adapters/ServerVectorAdapter.js
+
+export class ServerVectorAdapter {
+  constructor(viewerMap, onStatus = () => {}) {
+    this.viewerMap = viewerMap;
+    this.onStatus = onStatus;
+    this.layers = new Map();
+  }
+
+  async fetchFeatures(layer, extent) {
+    const bbox = extent.join(',');
+    const url = `/api/layers/${encodeURIComponent(layer.id)}/features?bbox=${encodeURIComponent(bbox)}`;
+    const response = await fetch(url);
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.error ?? `GIS query failed (${response.status})`);
+    }
+    const data = await response.json();
+    if (data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
+      throw new Error('GIS feature API returned invalid GeoJSON');
+    }
+    return data;
+  }
+
+  async load(layer) {
+    if (this.layers.has(layer.id)) return;
+
+    const data = await this.fetchFeatures(layer, this.viewerMap.getExtent4326());
+
+    const mapLayerId = `${layer.type}-${layer.id}`;
+    this.viewerMap.addGeoJSONLayer({ id: mapLayerId, data });
+    const state = { mapLayerId, requestId: 0, removeMoveListener: null };
+    this.layers.set(layer.id, state);
+    this.onStatus(
+      data.truncated
+        ? `${layer.name}: 表示範囲の地物が多いため先頭5,000件を表示しています。拡大すると残りも確認できます。`
+        : '',
+    );
+
+    state.removeMoveListener = this.viewerMap.onMoveEnd(async (extent) => {
+      if (this.layers.get(layer.id) !== state) return;
+      const requestId = ++state.requestId;
+      try {
+        const updated = await this.fetchFeatures(layer, extent);
+        if (this.layers.get(layer.id) === state && state.requestId === requestId) {
+          this.viewerMap.updateGeoJSONLayer(mapLayerId, updated);
+          this.onStatus(
+            updated.truncated
+              ? `${layer.name}: 表示範囲の地物が多いため先頭5,000件を表示しています。拡大すると残りも確認できます。`
+              : '',
+          );
+        }
+      } catch (error) {
+        this.onStatus(`${layer.name}: ${error.message}`);
+        console.error(`Failed to refresh ${layer.name}:`, error);
+      }
+    });
+  }
+
+  hide(layerId) {
+    const state = this.layers.get(layerId);
+    if (!state) return;
+    state.requestId++;
+    state.removeMoveListener?.();
+    this.viewerMap.removeLayer(state.mapLayerId);
+    this.layers.delete(layerId);
+  }
+}
+
+```
+
+# FILE: TopoJSONAdapter.js
+
+```js
+// public/viewer/adapters/TopoJSONAdapter.js
+
+import { fetchGeoData, getFeatureBounds, toFeatureCollection } from '../data-utils.js';
+
+export class TopoJSONAdapter {
+  constructor(map) {
+    this.map = map;
+    this.layers = new Map();
+  }
+
+  async load(layer) {
+    if (this.layers.has(layer.id)) return;
+
+    const topology = await fetchGeoData(layer.path, 'TopoJSON');
+    const data = toFeatureCollection(topology, 'topojson');
+    if (data.features.length === 0) {
+      throw new Error(`TopoJSON has no drawable features: ${layer.path}`);
+    }
+
+    const mapLayerId = `topojson-${layer.id}`;
+    this.map.addGeoJSONLayer({ id: mapLayerId, data });
+    this.map.fitBounds(getFeatureBounds(data));
+    this.layers.set(layer.id, mapLayerId);
+  }
+
+  hide(layerId) {
+    const mapLayerId = this.layers.get(layerId);
+    if (!mapLayerId) return;
+    this.map.removeLayer(mapLayerId);
+    this.layers.delete(layerId);
+  }
+}
+
+```
+
+
+---
+
+Generated by concat-codes.js

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Japan Hazard Map - MSAB-PD 町丁・大字境界ビューア</title>
+    <meta
+      name="description"
+      content="全国小地域（町丁・大字）ポリゴン境界データ MSAB-PD ビューア＆一括ダウンロード"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Japan Hazard Map" />
+    <meta property="og:title" content="Japan Hazard Map - MSAB-PD 町丁・大字境界ビューア" />
+    <meta
+      property="og:description"
+      content="全国小地域（町丁・大字）ポリゴン境界データ MSAB-PD ビューア＆一括ダウンロード"
+    />
+    <meta property="og:url" content="https://github.io" />
+    <meta property="og:image" content="https://japanhazardmap.github.io/app-icons/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/app-icons/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/app-icons/favicon-48x48.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/app-icons/site.webmanifest" />
+    <meta name="msapplication-config" content="/browserconfig.xml" />
+    <meta name="theme-color" content="#1e293b" />
+    <link rel="stylesheet" href="/vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="/viewer/citizen.css" />
+    <link rel="stylesheet" href="/viewer/citizen-popup.css" />
+    <script src="/vendor/pmtiles.js"></script>
+  </head>
+  <body>
+    <header id="topbar">
+      <h1>MSAB-PD 町丁・大字境界ビューア</h1>
+      <div class="control-group">
+        <label for="pref-select">都道府県</label>
+        <select id="pref-select">
+          <option value="">都道府県を選択</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="muni-select">市区町村</label>
+        <select id="muni-select" disabled>
+          <option value="">先に都道府県を選択</option>
+        </select>
+      </div>
+      <button id="btn-nearby" type="button">📍 現在地周辺（半径500m）を表示</button>
+      <div class="topbar-right">
+        <a href="/">← トップへ戻る</a>
+        <button id="btn-topbar-close" type="button" title="上部メニューを格納">
+          ▲ メニューを隠す
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <div id="map"></div>
+      <button id="btn-topbar-open" class="hidden" type="button" title="上部メニューを再表示">
+        ▼ メニュー表示
+      </button>
+      <button id="btn-drawer-open" class="hidden" type="button" title="MSAB-PD一覧パネルを開く">
+        ☰ MSAB-PD一覧
+      </button>
+      <aside id="layer-drawer">
+        <div class="drawer-header">
+          <h2 id="drawer-title">MSAB-PD（町丁・大字境界）</h2>
+          <button id="btn-drawer-close" type="button" title="パネルを左へ格納">◀ 隠す</button>
+        </div>
+        <div id="status-text">
+          MSAB-PD
+          は小地域（町丁・大字）のポリゴン境界データです。都道府県・市区町村を選択するか、現在地取得ボタンを押すとヒットした
+          MSAB-PD のみを表示します。
+        </div>
+        <div id="active-layers"></div>
+      </aside>
+    </main>
+
+    <script type="module" src="/viewer/msab-app.js"></script>
+  </body>
+</html>

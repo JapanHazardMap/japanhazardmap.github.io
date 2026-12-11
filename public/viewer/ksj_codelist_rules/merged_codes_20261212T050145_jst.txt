@@ -1,0 +1,1586 @@
+# MERGED SOURCE CODES
+
+Script    : concat-codes.js
+Generated : 2026-12-12_05:01:45
+targetDir : E:\MyWorkspaces\pnpmManagedWS\TopoProject\Workspace\publicRepos\JapanHazardMap\japanhazardmap.github.io\public\viewer\ksj_codelist_rules
+Files     : 24
+
+---
+
+# FILE: A22.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A22.js
+
+/**
+ * KSJ A22 豪雪地帯
+ * CodeList Resolver (v5)
+ * 2016年度（平成28年度）版
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA22CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A22") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A22_002: "municipalityCode",
+    A22_009: "heavySnowCategory"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A22",
+
+  // ★ resolveA22CodeList を default に含める（必須）
+  resolveA22CodeList,
+
+  rules: {
+    A22_002: "municipalityCode",
+    A22_009: "heavySnowCategory"
+  },
+
+  codeListFiles: {
+    municipalityCode: "AdministrativeAreaCode.json",
+    heavySnowCategory: "A22_codelists.json"
+  },
+
+  passthroughFields: [
+    "A22_001", // 豪雪地帯ID
+    "A22_003", // 都道府県名
+    "A22_004", // 支庁・振興局名
+    "A22_005", // 郡・政令都市名
+    "A22_006", // 市区町村名
+    "A22_007", // 原典市区町村名
+    "A22_008"  // 旧市町村名
+  ]
+};
+
+```
+
+# FILE: A22m.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A22m.js
+
+/**
+ * KSJ A22-m 豪雪地帯（気象データ等）
+ * CodeList Resolver (v5)
+ * 2021年度版（令和3年度）
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA22mCodeList(datasetId, fieldCode) {
+  if (datasetId !== "A22-m") return null;
+  if (!fieldCode) return null;
+
+  const rules = {
+    positionAccuracy: [
+      "A22_050001", // 気象観測点
+      "A22_40009"   // 利雪施設
+    ],
+    administrativeAreaCode: [
+      "A22_100003" // 雪害：データ整備時の行政コード
+    ],
+    aggregationFlag: [
+      "A22_100005", // 雪害：集計単位フラグ（雪害）
+      "A22_100007"  // 雪害：集計単位フラグ（除雪ボランティア）
+    ]
+  };
+
+  for (const [codeListId, fieldNames] of Object.entries(rules)) {
+    if (fieldNames.includes(fieldCode)) {
+      return codeListId;
+    }
+  }
+
+  return null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A22-m",
+  description: "豪雪地帯（気象データ等）コードリスト参照ルール",
+  version: "2021",
+
+  // ★ resolveA22mCodeList を default に含める（必須）
+  resolveA22mCodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    positionAccuracy: [
+      "A22_050001",
+      "A22_40009"
+    ],
+    administrativeAreaCode: [
+      "A22_100003"
+    ],
+    aggregationFlag: [
+      "A22_100005",
+      "A22_100007"
+    ]
+  },
+
+  // ★ コードリストファイル（あなたの KSJ パイプライン構造に合わせて）
+  codeListFiles: {
+    positionAccuracy: "PositionAccuracy.json",
+    administrativeAreaCode: "AdministrativeAreaCode.json",
+    aggregationFlag: "AggregateUnitFlag.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "A22_050002", "A22_050003", "A22_050004", "A22_050005",
+    "A22_100001", "A22_100002", "A22_100004", "A22_100006",
+    "A22_40001", "A22_40002", "A22_40003", "A22_40004",
+    "A22_40005", "A22_40006", "A22_40007", "A22_40008"
+  ]
+};
+
+```
+
+# FILE: A23.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A23.js
+
+/**
+ * KSJ A23 特殊土壌地帯
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA23CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A23") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A23_002: "municipalityCode",
+    A23_009: "soilCategory"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A23",
+
+  // ★ resolveA23CodeList を default に含める（必須）
+  resolveA23CodeList,
+
+  rules: {
+    A23_002: "municipalityCode",
+    A23_009: "soilCategory"
+  },
+
+  codeListFiles: {
+    municipalityCode: "AdministrativeAreaCode.json",
+    soilCategory: "A23_codelists.json"
+  },
+
+  passthroughFields: [
+    "A23_001", // 特殊土壌ID
+    "A23_003", // 都道府県名
+    "A23_004", // 支庁・振興局名
+    "A23_005", // 郡・政令都市名
+    "A23_006", // 市区町村名
+    "A23_007", // 原典市区町村名
+    "A23_008"  // 旧市町村名
+  ]
+};
+
+```
+
+# FILE: A30b.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A30b.js
+
+/**
+ * KSJ A30b 竜巻等の突風データ
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA30bCodeList(datasetId, fieldCode) {
+  if (datasetId !== "A30b") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A30b_002: "tornadoType",
+    A30b_013: "fujitaScale",
+    A30b_016: "direction",
+    A30b_017: "direction",
+    A30b_020: "rotation",
+    A30b_021: "locationType",
+    A30b_022: "synoptic",
+    A30b_023: "synoptic",
+    A30b_024: "synoptic"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A30b",
+
+  // ★ resolveA30bCodeList を default に含める（必須）
+  resolveA30bCodeList,
+
+  rules: {
+    A30b_002: "tornadoType",
+    A30b_013: "fujitaScale",
+    A30b_016: "direction",
+    A30b_017: "direction",
+    A30b_020: "rotation",
+    A30b_021: "locationType",
+    A30b_022: "synoptic",
+    A30b_023: "synoptic",
+    A30b_024: "synoptic"
+  },
+
+  codeListFiles: {
+    tornadoType: "A30b_codelists.json",
+    fujitaScale: "A30b_codelists.json",
+    direction: "A30b_codelists.json",
+    rotation: "A30b_codelists.json",
+    locationType: "A30b_codelists.json",
+    synoptic: "A30b_codelists.json"
+  },
+
+  passthroughFields: [
+    "A30b_001",
+    "A30b_003", "A30b_004", "A30b_005", "A30b_006", "A30b_007",
+    "A30b_008", "A30b_009", "A30b_010", "A30b_011", "A30b_012",
+    "A30b_014", "A30b_015", "A30b_018", "A30b_019",
+    "A30b_025", "A30b_026",
+    "A30b_027", "A30b_028", "A30b_029", "A30b_030",
+    "A30b_031", "A30b_032", "A30b_033", "A30b_034"
+  ]
+};
+
+```
+
+# FILE: A31a.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A31a.js
+
+/**
+ * KSJ A31a 洪水浸水想定区域（河川単位）
+ * CodeList Resolver (v5)
+ * 2025年度（令和7年度）版
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA31aCodeList(datasetId, fieldCode) {
+  if (datasetId !== "A31a") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    // 計画規模
+    A31a_103: "administratorType",
+    A31a_105: "depthRank",
+
+    // 想定最大規模
+    A31a_203: "administratorType",
+    A31a_205: "depthRank",
+
+    // 浸水継続時間
+    A31a_303: "administratorType",
+    A31a_305: "durationRank",
+
+    // 家屋倒壊等氾濫（氾濫流）
+    A31a_403: "administratorType",
+    A31a_405: "hazardZone",
+
+    // 家屋倒壊等氾濫（河岸浸食）
+    A31a_503: "administratorType",
+    A31a_505: "hazardZone"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A31a",
+
+  // ★ resolveA31aCodeList を default に含める（必須）
+  resolveA31aCodeList,
+
+  rules: {
+    // 計画規模
+    A31a_103: "administratorType",
+    A31a_105: "depthRank",
+
+    // 想定最大規模
+    A31a_203: "administratorType",
+    A31a_205: "depthRank",
+
+    // 浸水継続時間
+    A31a_303: "administratorType",
+    A31a_305: "durationRank",
+
+    // 家屋倒壊等氾濫（氾濫流）
+    A31a_403: "administratorType",
+    A31a_405: "hazardZone",
+
+    // 家屋倒壊等氾濫（河岸浸食）
+    A31a_503: "administratorType",
+    A31a_505: "hazardZone"
+  },
+
+  codeListFiles: {
+    administratorType: "CreatingTypeCd.json",
+    depthRank: "WaterDepthRank6Levels.json",
+    durationRank: "DurationRank.json",
+    hazardZone: "HazardousAreaClassificationCode.json"
+  },
+
+  passthroughFields: [
+    // 計画規模
+    "A31a_101", "A31a_102", "A31a_104",
+
+    // 想定最大規模
+    "A31a_201", "A31a_202", "A31a_204",
+
+    // 浸水継続時間
+    "A31a_301", "A31a_302", "A31a_304",
+
+    // 家屋倒壊等氾濫（氾濫流）
+    "A31a_401", "A31a_402", "A31a_404",
+
+    // 家屋倒壊等氾濫（河岸浸食）
+    "A31a_501", "A31a_502", "A31a_504"
+  ]
+};
+
+```
+
+# FILE: A33.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A33.js
+
+/**
+ * KSJ A33 土砂災害警戒区域
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA33CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A33") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A33_001: "phenomenonType",   // 現象種別コード
+    A33_002: "zoneType",         // 区域区分コード
+    A33_003: "prefectureCode",   // 都道府県コード
+    A33_008: "unspecifiedFlag"   // 特別警戒区域未指定コード
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A33",
+
+  // ★ resolveA33CodeList を default に含める（必須）
+  resolveA33CodeList,
+
+  rules: {
+    A33_001: "phenomenonType",
+    A33_002: "zoneType",
+    A33_003: "prefectureCode",
+    A33_008: "unspecifiedFlag"
+  },
+
+  codeListFiles: {
+    phenomenonType: "A33_codelists.json",
+    zoneType: "A33_codelists.json",
+    prefectureCode: "PrefectureCode.json",
+    unspecifiedFlag: "A33_codelists.json"
+  },
+
+  passthroughFields: [
+    "A33_004", // 区域番号
+    "A33_005", // 区域名
+    "A33_006", // 所在地
+    "A33_007"  // 公示日（TM_Period）
+  ]
+};
+
+```
+
+# FILE: A40.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A40.js
+
+/**
+ * KSJ A40 津波浸水想定
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA40CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A40") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A40_002: "prefectureCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A40",
+
+  // ★ resolveA40CodeList を default に含める（必須）
+  resolveA40CodeList,
+
+  rules: {
+    A40_002: "prefectureCode"
+  },
+
+  codeListFiles: {
+    prefectureCode: "PrefectureCode.json"
+  },
+
+  passthroughFields: [
+    "A40_001", // 都道府県名（文字列）
+    "A40_003"  // 津波浸水深の区分（都道府県ごとに異なる文字列）
+  ]
+};
+
+```
+
+# FILE: A46.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A46.js
+
+/**
+ * KSJ A46 地すべり防止区域
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA46CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A46") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    // 都道府県コード
+    "A46-a_001": "prefectureCode",
+    "A46-b_001": "prefectureCode",
+    "A46-c_001": "prefectureCode",
+
+    // 行政区域コード
+    "A46-a_002": "municipalityCode",
+    "A46-b_002": "municipalityCode",
+    "A46-c_002": "municipalityCode",
+
+    // 所管省庁コード
+    "A46-a_009": "agencyCode",
+    "A46-b_009": "agencyCode",
+    "A46-c_009": "agencyCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A46",
+
+  // ★ resolveA46CodeList を default に含める（必須）
+  resolveA46CodeList,
+
+  rules: {
+    "A46-a_001": "prefectureCode",
+    "A46-b_001": "prefectureCode",
+    "A46-c_001": "prefectureCode",
+
+    "A46-a_002": "municipalityCode",
+    "A46-b_002": "municipalityCode",
+    "A46-c_002": "municipalityCode",
+
+    "A46-a_009": "agencyCode",
+    "A46-b_009": "agencyCode",
+    "A46-c_009": "agencyCode"
+  },
+
+  codeListFiles: {
+    prefectureCode: "PrefectureCode.json",
+    municipalityCode: "AdministrativeAreaCode.json",
+    agencyCode: "A46_codelists.json"
+  },
+
+  passthroughFields: [
+    "A46-a_003", "A46-a_004", "A46-a_005",
+    "A46-a_006", "A46-a_007", "A46-a_008",
+
+    "A46-b_003", "A46-b_004", "A46-b_005",
+    "A46-b_006", "A46-b_007", "A46-b_008",
+
+    "A46-c_003", "A46-c_004", "A46-c_005",
+    "A46-c_006", "A46-c_007", "A46-c_008"
+  ]
+};
+
+```
+
+# FILE: A47.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A47.js
+
+/**
+ * KSJ A47 – 急傾斜地崩壊危険区域
+ * CodeList Resolver (2021年度版)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA47CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A47") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A47_001: "prefectureCode",
+    A47_002: "municipalityCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A47",
+  description: "急傾斜地崩壊危険区域（A47）コードリスト参照定義",
+  source: "MLIT KSJ",
+  version: "2021",
+
+  // ★ resolveA47CodeList を default に含める（必須）
+  resolveA47CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    A47_001: "prefectureCode",
+    A47_002: "municipalityCode"
+  },
+
+  // ★ コードリストファイル（あなたの構造を維持）
+  codeListFiles: {
+    prefectureCode: "PrefectureCode.json",
+    municipalityCode: "AdministrativeAreaCode.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    // A47 の残りのフィールド（あなたの構造に合わせて）
+    "A47_003", "A47_004", "A47_005",
+    "A47_006", "A47_007", "A47_008",
+    "A47_009", "A47_010"
+  ]
+};
+
+```
+
+# FILE: A48.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A48.js
+
+/**
+ * KSJ A48 災害危険区域
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA48CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A48") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A48_003: "AdministrativeAreaCode",
+    A48_004: "designatorType",
+    A48_007: "reasonCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A48",
+  description: "災害危険区域（A48）コードリスト参照定義",
+  geometryTypes: ["Polygon", "Point"],
+
+  // ★ resolveA48CodeList を default に含める（必須）
+  resolveA48CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    A48_003: "AdministrativeAreaCode",
+    A48_004: "designatorType",
+    A48_007: "reasonCode"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    AdministrativeAreaCode: "AdministrativeAreaCode.json",
+    designatorType: "A48_codelists.json",
+    reasonCode: "A48_codelists.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "A48_001", "A48_002",
+    "A48_005", "A48_006",
+    "A48_008", "A48_009",
+    "A48_010", "A48_011",
+    "A48_012", "A48_013",
+    "A48_014"
+  ],
+
+  // ★ あなたの詳細構造（保持）
+  layers: {
+    Polygon: {
+      fields: [
+        { name: "A48_001", type: "string", description: "都道府県名" },
+        { name: "A48_002", type: "string", description: "市町村名" },
+        {
+          name: "A48_003",
+          type: "code",
+          description: "代表行政コード",
+          ref: "AdministrativeAreaCode.json"
+        },
+        {
+          name: "A48_004",
+          type: "code",
+          description: "指定主体区分",
+          ref: "A48/designatorType"
+        },
+        { name: "A48_005", type: "string", description: "区域名" },
+        { name: "A48_006", type: "string", description: "所在地" },
+        {
+          name: "A48_007",
+          type: "code",
+          description: "指定理由コード",
+          ref: "A48/reasonCode"
+        },
+        { name: "A48_008", type: "string", description: "指定理由詳細" },
+        { name: "A48_009", type: "date", description: "告示年月日" },
+        { name: "A48_010", type: "string", description: "告示番号" },
+        { name: "A48_011", type: "string", description: "根拠条例" },
+        { name: "A48_012", type: "decimal", description: "面積（ha）" },
+        { name: "A48_013", type: "string", description: "縮尺" },
+        { name: "A48_014", type: "string", description: "その他" }
+      ]
+    },
+
+    Point: {
+      fields: [
+        { name: "A48_001", type: "string", description: "都道府県名" },
+        { name: "A48_002", type: "string", description: "市町村名" },
+        {
+          name: "A48_003",
+          type: "code",
+          description: "代表行政コード",
+          ref: "AdministrativeAreaCode.json"
+        },
+        {
+          name: "A48_004",
+          type: "code",
+          description: "指定主体区分",
+          ref: "A48/designatorType"
+        },
+        { name: "A48_005", type: "string", description: "区域名" },
+        { name: "A48_006", type: "string", description: "所在地" },
+        {
+          name: "A48_007",
+          type: "code",
+          description: "指定理由コード",
+          ref: "A48/reasonCode"
+        },
+        { name: "A48_008", type: "string", description: "指定理由詳細" },
+        { name: "A48_009", type: "date", description: "告示年月日" },
+        { name: "A48_010", type: "string", description: "告示番号" },
+        { name: "A48_011", type: "string", description: "根拠条例" },
+        { name: "A48_012", type: "decimal", description: "面積（ha）" },
+        { name: "A48_013", type: "string", description: "縮尺" },
+        { name: "A48_014", type: "string", description: "その他" }
+      ]
+    }
+  }
+};
+
+```
+
+# FILE: A49.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A49.js
+
+/**
+ * KSJ A49 高潮浸水想定区域
+ * CodeList Resolver (v5)
+ * 2024年度（令和6年度）版
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA49CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A49") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A49_002: "prefectureCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A49",
+  description: "高潮浸水想定区域（A49）コードリスト参照ルール",
+  source: "MLIT KSJ",
+  version: "2024",
+
+  // ★ resolveA49CodeList を default に含める（必須）
+  resolveA49CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    A49_002: "prefectureCode"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    prefectureCode: "PrefectureCode.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "A49_001", // 都道府県名（文字列）
+    "A49_003"  // 浸水深の区分（都道府県ごとに異なる文字列）
+  ],
+
+  // ★ あなたの詳細構造（保持）
+  geometry: "Polygon",
+
+  fields: [
+    {
+      name: "都道府県名",
+      key: "A49_001",
+      type: "string",
+      description: "都道府県の名称"
+    },
+    {
+      name: "都道府県コード",
+      key: "A49_002",
+      type: "code",
+      description: "都道府県を示す2桁コード（JIS X 0401）",
+      codeList: "prefectureCode"
+    },
+    {
+      name: "浸水深の区分",
+      key: "A49_003",
+      type: "string",
+      description: "浸水深のランク区分（都道府県ごとに異なるため共通コードリストなし）"
+    }
+  ],
+
+  codeLists: {
+    prefectureCode: {
+      ref: "PrefectureCode.json",
+      description: "都道府県コード（JIS X 0401）"
+    }
+  }
+};
+
+```
+
+# FILE: A51.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A51.js
+
+/**
+ * KSJ A51 雨水出水（内水）浸水想定区域
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA51CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A51") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A51_002: "prefectureCode",
+    A51_004: "municipalityCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A51",
+
+  // ★ resolveA51CodeList を default に含める（必須）
+  resolveA51CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    A51_002: "prefectureCode",
+    A51_004: "municipalityCode"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    prefectureCode: "PrefectureCode.json",
+    municipalityCode: "AdministrativeAreaCode.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "A51_001", // 都道府県名
+    "A51_003", // 市町村名
+    "A51_005"  // 浸水深の区分（文字列型）
+  ]
+};
+
+```
+
+# FILE: A52.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A52.js
+
+/**
+ * KSJ A52 砂防指定地
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA52CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A52") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A52_001: "prefectureCode",
+    A52_002: "municipalityCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A52",
+
+  // ★ resolveA52CodeList を default に含める（必須）
+  resolveA52CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    A52_001: "prefectureCode",
+    A52_002: "municipalityCode"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    prefectureCode: "PrefectureCode.json",
+    municipalityCode: "AdministrativeAreaCode.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "A52_003", // 市町村名
+    "A52_004", // 河川渓流名
+    "A52_005", // 支渓名
+    "A52_006", // 告示年月日
+    "A52_007", // 告示番号
+    "A52_008", // 指定面積（ha）
+    "A52_009", // 整理番号
+    "A52_010"  // 指定方法
+  ]
+};
+
+```
+
+# FILE: A53.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A53.js
+
+/**
+ * KSJ A53 多段階浸水想定
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA53CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A53") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A53_001: "waterSystemCode",
+    A53_003: "depthRank3",
+    A53_004: "depthRank6"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A53",
+
+  // ★ resolveA53CodeList を default に含める（必須）
+  resolveA53CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    A53_001: "waterSystemCode",
+    A53_003: "depthRank3",
+    A53_004: "depthRank6"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    waterSystemCode: [
+      "RiverSystemCodes/RiverSystemCode_81.json",
+      "RiverSystemCodes/RiverSystemCode_82.json",
+      "RiverSystemCodes/RiverSystemCode_83.json",
+      "RiverSystemCodes/RiverSystemCode_84.json",
+      "RiverSystemCodes/RiverSystemCode_85.json",
+      "RiverSystemCodes/RiverSystemCode_86.json",
+      "RiverSystemCodes/RiverSystemCode_87.json",
+      "RiverSystemCodes/RiverSystemCode_88.json",
+      "RiverSystemCodes/RiverSystemCode_89.json"
+    ],
+    depthRank3: "A53_codelists.json",
+    depthRank6: "A53_codelists.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "A53_002", // 水系名
+    "A53_005"  // 降雨規模（年超過確率の分母）
+  ]
+};
+
+```
+
+# FILE: A54.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A54.js
+
+/**
+ * KSJ A54 大規模盛土造成地
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA54CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A54") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A54_001: "embankmentType",
+    A54_002: "prefectureCode",
+    A54_004: "municipalityCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A54",
+
+  // ★ resolveA54CodeList を default に含める（必須）
+  resolveA54CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    A54_001: "embankmentType",
+    A54_002: "prefectureCode",
+    A54_004: "municipalityCode"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    embankmentType: "A54_codelists.json",
+    prefectureCode: "PrefectureCode.json",
+    municipalityCode: "AdministrativeAreaCode.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "A54_003", // 都道府県名
+    "A54_005", // 市区町村名
+    "A54_006"  // 盛土番号
+  ]
+};
+
+```
+
+# FILE: A56.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/A56.js
+
+/**
+ * KSJ A56 宅地造成等工事規制区域・特定盛土等規制区域
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveA56CodeList(datasetId, fieldCode) {
+  if (datasetId !== "A56") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    A56_001: "prefectureCode",
+    A56_002: "municipalityCode",
+    A56_004: "regulationType",
+    A56_005: "designatingAuthority"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "A56",
+
+  // ★ resolveA56CodeList を default に含める（必須）
+  resolveA56CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    A56_001: "prefectureCode",
+    A56_002: "municipalityCode",
+    A56_004: "regulationType",
+    A56_005: "designatingAuthority"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    regulationType: "A56_codelists.json",
+    designatingAuthority: "A56_codelists.json",
+    prefectureCode: "PrefectureCode.json",
+    municipalityCode: "AdministrativeAreaCode.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "A56_003", // 市区町村名
+    "A56_006", // 告示番号
+    "N56_007"  // 施行年月日（TM_Period） ← A56_007 ではなく N56_007 で正しい
+  ]
+};
+
+```
+
+# FILE: generic.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/generic.js
+
+/**
+ * KSJ Generic CodeList Resolver
+ * （専用ルールが存在しない場合のフォールバック）
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveGenericCodeList(datasetId, fieldCode) {
+  // 全識別子に専用ルールがあるため、generic は常に null を返す
+  return null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "generic",
+
+  // ★ resolveGenericCodeList を default に含める（必須）
+  resolveGenericCodeList,
+
+  // generic は辞書参照を持たない
+  rules: {},
+
+  codeListFiles: {},
+
+  passthroughFields: []
+};
+
+```
+
+# FILE: N03.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/N03.js
+
+/**
+ * KSJ N03 行政区域データ
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveN03CodeList(datasetId, fieldCode) {
+  if (datasetId !== "N03") return null;
+  if (!fieldCode) return null;
+
+  // N03_007 のみ辞書参照あり（全国地方公共団体コード）
+  if (fieldCode === "N03_007") {
+    return "AdministrativeAreaCode";
+  }
+
+  return null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "N03",
+
+  // ★ resolveN03CodeList を default に含める（必須）
+  resolveN03CodeList,
+
+  rules: {
+    N03_007: "AdministrativeAreaCode"
+  },
+
+  codeListFiles: {
+    AdministrativeAreaCode: "AdministrativeAreaCode.json"
+  },
+
+  passthroughFields: [
+    "N03_001",
+    "N03_002",
+    "N03_003",
+    "N03_004",
+    "N03_005",
+    "N03_006"
+  ]
+};
+
+```
+
+# FILE: N10.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/N10.js
+
+/**
+ * KSJ N10 緊急輸送道路
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveN10CodeList(datasetId, fieldCode) {
+  if (datasetId !== "N10") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    N10_001: "prefectureCode",
+    N10_002: "emergencyTransportRoadClassCode",
+    N10_003: "roadClassCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "N10",
+
+  // ★ resolveN10CodeList を default に含める（必須）
+  resolveN10CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    N10_001: "prefectureCode",
+    N10_002: "emergencyTransportRoadClassCode",
+    N10_003: "roadClassCode"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    prefectureCode: "PrefectureCode.json",
+    emergencyTransportRoadClassCode: "N10_codelists.json",
+    roadClassCode: "N10_codelists.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "N10_004", // 路線名称
+    "N10_005", // 任意ID
+    "N10_006", // 枝ID
+    "N10_007", // 資料名称
+    "N10_008", // 資料年月
+    "N10_009", // 供用状況（文字列: 供用中 / 未供用）
+    "N10_010"  // 備考
+  ]
+};
+
+```
+
+# FILE: P20.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/P20.js
+
+/**
+ * KSJ P20 避難施設
+ * CodeList Resolver (v5)
+ */
+
+// ★ fields_index.js が必要としている関数（2 引数形式）
+export function resolveP20CodeList(datasetId, fieldCode) {
+  if (datasetId !== "P20") return null;
+  if (!fieldCode) return null;
+
+  const mapping = {
+    P20_001: "municipalityCode"
+  };
+
+  return mapping[fieldCode] || null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "P20",
+
+  // ★ resolveP20CodeList を default に含める（必須）
+  resolveP20CodeList,
+
+  // ★ fields_index.js が参照する辞書ルール
+  rules: {
+    P20_001: "municipalityCode"
+  },
+
+  // ★ コードリストファイル
+  codeListFiles: {
+    municipalityCode: "AdministrativeAreaCode.json"
+  },
+
+  // ★ パススルーフィールド（辞書参照しないフィールド）
+  passthroughFields: [
+    "P20_002", // 名称
+    "P20_003", // 住所
+    "P20_004", // 施設の種類
+    "P20_005", // 収容人数
+    "P20_006", // 施設規模
+    "P20_007", // 地震災害
+    "P20_008", // 津波災害
+    "P20_009", // 水害
+    "P20_010", // 火山災害
+    "P20_011", // その他
+    "P20_012", // 指定なし
+    "レベル",   // 位置一致レベル
+    "備考",
+    "緯度",
+    "経度",
+    "No"
+  ]
+};
+
+```
+
+# FILE: rule_index.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/rule_index.js
+/** AUTO-GENERATED FILE. DO NOT EDIT MANUALLY */
+
+import A22m from './A22m.js';
+import A22 from './A22.js';
+import A23 from './A23.js';
+import A30b from './A30b.js';
+import A31a from './A31a.js';
+import A33 from './A33.js';
+import A40 from './A40.js';
+import A46 from './A46.js';
+import A47 from './A47.js';
+import A48 from './A48.js';
+import A49 from './A49.js';
+import A51 from './A51.js';
+import A52 from './A52.js';
+import A53 from './A53.js';
+import A54 from './A54.js';
+import A56 from './A56.js';
+import generic from './generic.js';
+import N03 from './N03.js';
+import N10 from './N10.js';
+import P20 from './P20.js';
+import W01 from './W01.js';
+import W05 from './W05.js';
+import W09 from './W09.js';
+
+export const ruleIndex = {
+  'A22-m': A22m,
+  A22: A22,
+  A23: A23,
+  A30b: A30b,
+  A31a: A31a,
+  A33: A33,
+  A40: A40,
+  A46: A46,
+  A47: A47,
+  A48: A48,
+  A49: A49,
+  A51: A51,
+  A52: A52,
+  A53: A53,
+  A54: A54,
+  A56: A56,
+  generic: generic,
+  N03: N03,
+  N10: N10,
+  P20: P20,
+  W01: W01,
+  W05: W05,
+  W09: W09,
+};
+
+export default ruleIndex;
+
+```
+
+# FILE: W01.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/W01.js
+
+/**
+ * KSJ W01 ダム
+ * CodeList Resolver (v5)
+ */
+
+export function resolveW01CodeList(datasetId, fieldCode) {
+  if (datasetId !== "W01") return null;
+  if (!fieldCode) return null;
+
+  if (fieldCode === "W01_005") return "damType";
+  if (fieldCode === "W01_006") return "damPurpose";
+  if (fieldCode === "W01_011") return "damInstitution";
+  if (fieldCode === "W01_014") return "locationAccuracy";
+
+  return null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "W01",
+
+  // ★ resolveW01CodeList を default に含める（必須）
+  resolveW01CodeList,
+
+  rules: {
+    W01_005: "damType",
+    W01_006: "damPurpose",
+    W01_011: "damInstitution",
+    W01_014: "locationAccuracy"
+  },
+
+  codeListFiles: {
+    damType: "W01_codelists.json",
+    damPurpose: "W01_codelists.json",
+    damInstitution: "W01_codelists.json",
+    locationAccuracy: "W01_codelists.json"
+  },
+
+  passthroughFields: [
+    "W01_001",
+    "W01_002",
+    "W01_003",
+    "W01_004",
+    "W01_007",
+    "W01_008",
+    "W01_009",
+    "W01_010",
+    "W01_012",
+    "W01_013",
+    "W01_015",
+    "W01_016",
+    "W01_017",
+    "W01_018",
+    "W01_019",
+    "W01_020"
+  ]
+};
+
+```
+
+# FILE: W05.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/W05.js
+
+/**
+ * KSJ W05 河川データ（流路・河川ノード）
+ * CodeList Resolver (v5)
+ */
+
+export function resolveW05CodeList(datasetId, fieldCode) {
+  if (datasetId !== "W05") return null;
+  if (!fieldCode) return null;
+
+  // 水系域コード（上位6桁）
+  if (fieldCode === "W05_001") return "waterSystemCode";
+
+  // 河川コード（10桁）
+  if (fieldCode === "W05_002") return "riverCode";
+
+  // 区間種別（1級直轄区間など）
+  if (fieldCode === "W05_003") return "sectionType";
+
+  // 原典資料種別（河川基盤地図・数値地図など）
+  if (fieldCode === "W05_005") return "originalDataType";
+
+  return null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "W05",
+
+  // ★ resolveW05CodeList を default に含める（必須）
+  resolveW05CodeList,
+
+  rules: {
+    W05_001: "waterSystemCode",
+    W05_002: "riverCode",
+    W05_003: "sectionType",
+    W05_005: "originalDataType"
+  },
+
+  codeListFiles: {
+    waterSystemCode: "W05_codelists.json",
+    riverCode: "W05_codelists.json",
+    sectionType: "W05_codelists.json",
+    originalDataType: "W05_codelists.json"
+  },
+
+  passthroughFields: [
+    "W05_004",
+    "W05_006",
+    "W05_007",
+    "W05_008",
+    "W05_009",
+    "W05_010",
+    "W05_011",
+    "W05_012",
+    "W05_013",
+    "W05_014",
+    "W05_015",
+    "W05_016",
+    "W05_017",
+    "W05_018",
+    "W05_019",
+    "W05_020",
+    "W05_021",
+    "W05_022",
+    "W05_023",
+    "W05_024",
+    "W05_025",
+    "W05_026",
+    "W05_027",
+    "W05_028",
+    "W05_029",
+    "W05_030"
+  ]
+};
+
+```
+
+# FILE: W09.js
+
+```js
+// Runtime/core/ksj/ksj_codelist_rules/W09.js
+
+/**
+ * KSJ W09 湖沼データ
+ * CodeList Resolver (v5)
+ */
+
+export function resolveW09CodeList(datasetId, fieldCode) {
+  if (datasetId !== "W09") return null;
+  if (!fieldCode) return null;
+
+  // 行政区域コード（都道府県＋市区町村）
+  if (fieldCode === "W09_002") {
+    return "municipalityCode";
+  }
+
+  return null;
+}
+
+// ★ default export（rule_index.js が必要としている）
+export default {
+  identifier: "W09",
+
+  // ★ resolveW09CodeList を default に含める（必須）
+  resolveW09CodeList,
+
+  rules: {
+    W09_002: "municipalityCode"
+  },
+
+  codeListFiles: {
+    municipalityCode: "AdministrativeAreaCode.json"
+  },
+
+  passthroughFields: [
+    "W09_001",
+    "W09_003",
+    "W09_004",
+    "W09_005",
+    "W09_006",
+    "W09_007",
+    "W09_008",
+    "W09_009",
+    "W09_010",
+    "W09_011",
+    "W09_012",
+    "W09_013",
+    "W09_014",
+    "W09_015",
+    "W09_016",
+    "W09_017",
+    "W09_018",
+    "W09_019",
+    "W09_020",
+    "W09_021",
+    "W09_022",
+    "W09_023",
+    "W09_024",
+    "W09_025",
+    "W09_026",
+    "W09_027",
+    "W09_028",
+    "W09_029",
+    "W09_030"
+  ]
+};
+
+```
+
+
+---
+
+Generated by concat-codes.js
