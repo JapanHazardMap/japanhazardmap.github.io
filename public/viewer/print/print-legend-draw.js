@@ -37,10 +37,10 @@ export function drawActiveLayersLegend(
 
   const refDim = Math.max(outW, outH);
   const fontSize = Math.max(10, Math.round(refDim * 0.0062));
-  const lineHeight = Math.round(fontSize * 1.28);
-  const pad = Math.round(fontSize * 0.5);
+  const lineHeight = Math.round(fontSize * 1.32);
+  const pad = Math.round(fontSize * 0.55);
   const swatchSize = Math.round(fontSize * 1.0);
-  const gap = Math.round(fontSize * 0.4);
+  const gap = Math.round(fontSize * 0.42);
 
   ctx.font = `bold ${fontSize}px sans-serif`;
   const headerText = tileLoadWarning
@@ -65,20 +65,21 @@ export function drawActiveLayersLegend(
 
   if (entries.length === 0 && !tileLoadWarning) return null;
 
-  const disclaimerFontSize = Math.max(9, Math.round(fontSize * 0.86));
-  const disclaimerLineHeight = Math.round(disclaimerFontSize * 1.26);
-  const disclaimerTopGap = Math.round(fontSize * 0.3);
+  const disclaimerFontSize = Math.max(9, Math.round(fontSize * 0.85));
+  const disclaimerLineHeight = Math.round(disclaimerFontSize * 1.28);
+  const disclaimerTopGap = Math.round(fontSize * 0.55);
 
-  const scaleReserveH = Math.round(fontSize * 6.0);
-  // 地図の視認性を確保するため、凡例ボックスの最大高さを画面高さの38%以内に制限して横列展開する
+  const scaleReserveH = Math.round(fontSize * 6.2);
+  // 地図の視認性を確保しつつ、項目が重ならないよう最大高さを画面高さの42%以内に設定
   const maxAllowedH = Math.max(
-    lineHeight * 6,
-    Math.min(Math.round(outH * 0.38), outH - safeMargin * 2 - scaleReserveH),
+    lineHeight * 7,
+    Math.min(Math.round(outH * 0.42), outH - safeMargin * 2 - scaleReserveH),
   );
-  const reservedDisclaimerH = disclaimerTopGap + disclaimerLineHeight * 3;
+  const reservedDisclaimerH =
+    disclaimerTopGap + disclaimerLineHeight * 3 + Math.round(fontSize * 0.4);
   const maxRowsPerCol = Math.max(
-    4,
-    Math.floor((maxAllowedH - pad * 2 - reservedDisclaimerH) / lineHeight) - 1,
+    5,
+    Math.floor((maxAllowedH - pad * 2 - lineHeight - reservedDisclaimerH) / lineHeight),
   );
 
   const effectiveEntryCount = Math.max(1, entries.length);
@@ -86,11 +87,11 @@ export function drawActiveLayersLegend(
   const rowsInFirstCol =
     entries.length === 0 ? 0 : Math.min(entries.length, Math.ceil(entries.length / numCols));
 
-  const maxAllowedTotalW = Math.round(outW * 0.52);
-  const colGap = Math.round(fontSize * 0.75);
+  const maxAllowedTotalW = Math.round(outW * 0.64);
+  const colGap = Math.round(fontSize * 0.9);
   const colW = Math.min(
     maxTextW,
-    Math.max(110, Math.floor((maxAllowedTotalW - pad * 2 - colGap * (numCols - 1)) / numCols)),
+    Math.max(130, Math.floor((maxAllowedTotalW - pad * 2 - colGap * (numCols - 1)) / numCols)),
   );
 
   const innerContentW = Math.max(
@@ -98,7 +99,7 @@ export function drawActiveLayersLegend(
     Math.min(headerW, maxAllowedTotalW - pad * 2),
   );
   ctx.font = `${disclaimerFontSize}px sans-serif`;
-  const disclaimerLines = wrapCanvasTextLines(ctx, disclaimerText, Math.max(180, innerContentW));
+  const disclaimerLines = wrapCanvasTextLines(ctx, disclaimerText, Math.max(200, innerContentW));
   const actualDisclaimerH = disclaimerTopGap + disclaimerLines.length * disclaimerLineHeight;
 
   const boxW = pad * 2 + innerContentW;
